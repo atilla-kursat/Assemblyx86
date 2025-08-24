@@ -1,0 +1,3039 @@
+                  
+org 100h       ;Atilla Kursat Akcay 21828092
+
+mov al,12h
+mov ah,00h    ;Setting the video mode to 640*480
+int 10h
+int 10h
+call welcome    
+call selection  ;Calling the selection screen process
+
+cmp [si],84
+je t
+
+cmp [si],83
+je s
+
+t:
+mov al,12h
+mov ah,00h      ;This segment is accessed when analysis is selected    
+int 10h
+int 10h
+call inputr
+cmp bx,255
+jz quit
+call inputr2
+cmp bx,255
+jz quit
+call inputc
+cmp bx,255
+jz quit
+mov al,12h
+mov ah,00h
+int 10h
+int 10h
+call printresult
+call convertcvalue
+call convertrtwovalue
+call convertronevalue
+call frequency_calculator
+call print_float
+call print_unit
+call duty_cycle_calculator
+call print_float
+call duty_cycle_unit
+call drawcircuit
+mov     ah, 0
+int     16h
+
+
+s:                      ;this segment is called when design is selected
+mov al,12h
+mov ah,00h
+int 10h
+int 10h
+call inputf
+cmp bx,255
+jz quit
+mov al,12h
+mov ah,00h
+int 10h
+int 10h
+call convertfvalue
+call approximater
+call printresult_f
+call convertcvalue
+call convertrtwovalue
+call convertronevalue
+call frequency_calculator
+call print_float
+call print_unit
+call duty_cycle_calculator
+call print_float
+call duty_cycle_unit
+call drawcircuit
+mov     ah, 0
+int     16h
+
+quit:
+ret
+
+
+
+inputr proc      ;This process is used for getting input for R1
+    
+push    ax
+push    cx
+push    di
+push    dx
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,lengthr - offset messager ;calculating the size of our string 
+mov dl,0        ;this line affects row
+inc dh
+mov bp,offset messager  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthr
+messager db "Please enter the resistor value you want to calculate with the desired unit at the end and press enter. Enter R for base unit ---->"
+lengthr:
+
+mov dx,4
+lea di,bufferr
+mov     cx, 0                   ; char counter.
+
+
+
+
+;============================
+; eternal loop to get
+; and processes key presses:
+
+wait_for_key:
+
+mov     ah, 0                   ; get pressed key.
+int     16h
+
+cmp     al,27
+jz      exit_program
+
+cmp     al, 0Dh                  ; 'return' pressed?
+jz      exit
+
+
+cmp     al, 8                   ; 'backspace' pressed?
+jne     add_to_buffer
+jcxz    wait_for_key            ; nothing to remove
+dec     cx
+dec     di
+int 10h
+mov al,32
+int 10h
+mov al,8
+int 10h
+jmp     wait_for_key
+
+add_to_buffer:
+
+        cmp     cx, dx          ; buffer is full?
+        jae     wait_for_key    ; if so wait for 'backspace' or 'return'...
+        cmp     [di-1],59
+        jae     wait_for_key
+
+        mov     [di], al
+        inc     di
+        inc     cx
+        
+        ; print the key:
+        mov     ah, 0eh
+        int     10h
+
+jmp     wait_for_key
+;============================
+
+exit_program:
+
+mov bx,255
+jmp empty_buffer
+
+exit:
+
+cmp [di-1],82
+jz empty_buffer
+cmp [di-1],114
+jz empty_buffer
+cmp [di-1],75
+jz empty_buffer
+cmp [di-1],107
+jz empty_buffer
+cmp [di-1],77
+jz empty_buffer
+cmp [di-1],109
+jz empty_buffer
+jmp wait_for_key
+
+empty_buffer:
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+ret
+
+endp  
+
+
+
+
+inputr2 proc    ;This process is used for getting input for R2
+    
+push    ax
+push    cx
+push    di
+push    dx
+
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,lengthr2 - offset messager2 ;calculating the size of our string 
+mov dl,0        ;this line affects row
+mov dh,3
+mov bp,offset messager2  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthr2
+messager2 db "Enter R2---->"
+lengthr2:
+
+mov dx,4
+lea di,bufferr2
+mov     cx, 0                   ; char counter.
+
+
+
+;============================
+; eternal loop to get
+; and processes key presses:
+
+wait_for_key_2:
+
+mov     ah, 0                   ; get pressed key.
+int     16h
+
+cmp     al,27
+jz      exit_program_2
+
+cmp     al, 0Dh                  ; 'return' pressed?
+jz      exit_2
+
+
+cmp     al, 8                   ; 'backspace' pressed?
+jne     add_to_buffer_2
+jcxz    wait_for_key_2            ; nothing to remove!
+dec     cx
+dec     di
+int 10h
+mov al,32
+int 10h
+mov al,8
+int 10h
+jmp     wait_for_key_2
+
+add_to_buffer_2:
+
+        cmp     cx, dx          ; buffer is full?
+        jae     wait_for_key_2    ; if so wait for 'backspace' or 'return'...
+        cmp     [di-1],59
+        jae     wait_for_key_2
+
+        mov     [di], al
+        inc     di
+        inc     cx
+        
+        ; print the key:
+        mov     ah, 0eh
+        int     10h
+
+jmp     wait_for_key_2
+;============================
+
+exit_program_2:
+
+mov bx,255
+jmp empty_buffer_2
+
+exit_2:
+
+cmp [di-1],82
+jz empty_buffer_2
+cmp [di-1],114
+jz empty_buffer_2
+cmp [di-1],75
+jz empty_buffer_2
+cmp [di-1],107
+jz empty_buffer_2
+cmp [di-1],77
+jz empty_buffer_2
+cmp [di-1],109
+jz empty_buffer_2
+jmp wait_for_key_2
+
+empty_buffer_2:
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+ret
+
+endp
+
+
+
+
+
+
+
+
+inputc proc        ;This process is used for getting input for C
+push    ax
+push    cx
+push    di
+push    dx
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,lengthc - offset messagec ;calculating the size of our string 
+mov dl,0        ;this line affects row
+mov dh,4
+mov bp,offset messagec  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthc
+messagec db "Please enter the capacitor value you want to calculate with the desired unit at the end and press enter---->"
+lengthc:
+
+mov dx,4
+lea di,bufferc
+mov     cx, 0                   ; char counter.
+
+
+
+;============================
+; eternal loop to get
+; and processes key presses:
+
+wait_for_key_c:
+
+mov     ah, 0                   ; get pressed key.
+int     16h
+
+cmp     al,27
+jz      exit_program_c
+
+cmp     al, 0Dh                  ; 'return' pressed?
+jz      exit_c
+
+
+cmp     al, 8                   ; 'backspace' pressed?
+jne     add_to_buffer_c
+jcxz    wait_for_key_c            ; nothing to remove!
+dec     cx
+dec     di
+int 10h
+mov al,32
+int 10h
+mov al,8
+int 10h
+jmp     wait_for_key_c
+
+add_to_buffer_c:
+
+        cmp     cx, dx          ; buffer is full?
+        jae     wait_for_key_c    ; if so wait for 'backspace' or 'return'...
+        cmp     [di-1],59
+        jae     wait_for_key_c
+
+        mov     [di], al
+        inc     di
+        inc     cx
+        
+        ; print the key:
+        mov     ah, 0eh
+        int     10h
+
+jmp     wait_for_key_c
+;============================
+
+exit_program_c:
+
+mov bx,255
+jmp empty_buffer_c
+
+exit_c:
+
+cmp [di-1],80
+jz empty_buffer_c
+cmp [di-1],112
+jz empty_buffer_c
+cmp [di-1],78
+jz empty_buffer_c
+cmp [di-1],110
+jz empty_buffer_c
+cmp [di-1],85
+jz empty_buffer_c
+cmp [di-1],117
+jz empty_buffer_c
+
+
+
+jmp wait_for_key_c
+
+
+empty_buffer_c:
+
+pop     dx
+pop     di
+pop     cx
+pop     ax    
+    
+    
+
+
+
+
+    
+ret
+endp
+
+
+
+
+inputf proc             ;This process is used for getting input for frequency value
+    
+push    ax
+push    cx
+push    di
+push    dx
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,lengthf - offset messagef ;calculating the size of our string 
+mov dl,0        ;this line affects row
+mov dh,0
+mov bp,offset messagef  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthf
+messagef db "Please enter the frequency value you want to calculate with the desired unit at the end and press enter. Enter H for base unit ---->"
+lengthf:
+
+mov dx,4
+lea di,bufferf
+mov     cx, 0                   ; char counter.
+
+
+
+;============================
+; eternal loop to get
+; and processes key presses:
+
+wait_for_key_f:
+
+mov     ah, 0                   ; get pressed key.
+int     16h
+
+cmp     al,27
+jz      exit_program_f
+
+cmp     al, 0Dh                  ; 'return' pressed?
+jz      exit_f
+
+
+cmp     al, 8                   ; 'backspace' pressed?
+jne     add_to_buffer_f
+jcxz    wait_for_key_f            ; nothing to remove!
+dec     cx
+dec     di
+int 10h
+mov al,32
+int 10h
+mov al,8
+int 10h
+jmp     wait_for_key_f
+
+add_to_buffer_f:
+
+        cmp     cx, dx          ; buffer is full?
+        jae     wait_for_key_f    ; if so wait for 'backspace' or 'return'...
+        cmp     [di-1],59
+        jae     wait_for_key_f
+
+        mov     [di], al
+        inc     di
+        inc     cx
+        
+        ; print the key:
+        mov     ah, 0eh
+        int     10h
+
+jmp     wait_for_key_f
+;============================
+
+exit_program_f:
+
+mov bx,255
+jmp empty_buffer_f
+
+exit_f:
+
+cmp [di-1],72
+jz empty_buffer_f
+cmp [di-1],104
+jz empty_buffer_f
+cmp [di-1],75
+jz empty_buffer_f
+cmp [di-1],107
+jz empty_buffer_f
+cmp [di-1],77
+jz empty_buffer_f
+cmp [di-1],109
+jz empty_buffer_f
+
+
+
+jmp wait_for_key_f
+
+
+empty_buffer_f:
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+
+
+
+
+
+ret
+endp    
+
+
+
+frequency_calculator proc      ;this process calculates the magnitude of the multiplication and adjusts values of the inputs accordingly. Magnitude is calculated seperately as the registers can only accomodate 16 bit values.
+
+push    cx
+push    di
+
+
+lea si,magnituder1            ;checking magnitude for the multiplication
+lea di,magnituder2
+lea bp, magnituder
+mov al,[si]
+cmp al,[di]
+ja big_magnitude
+je equal_magnitude
+
+
+small_magnitude:
+mov al,[si]
+mov bl,[di]
+sub bl,al
+cmp bl,1
+je tenfold
+mov al,[di]
+mov [bp],al
+lea di,r2value
+mov ax,[di]
+lea di,sum
+mov [di],ax
+shl ax,1
+lea di,effectiver
+mov [di],ax     
+jmp multiplication
+
+tenfold:
+mov al,[si]
+mov [bp],al
+lea di,r1value
+mov bx,[di]
+
+lea di,r2value
+mov ax,[di]
+mul ten
+lea di,sum
+add bx,ax
+mov [di],bx
+
+add bx,ax
+lea di,effectiver
+mov [di],bx
+
+jmp multiplication
+
+
+
+big_magnitude:
+mov al,[si]
+mov bl,[di]
+sub al,bl
+cmp al,1
+je tenfold_r
+mov al,[si]
+mov [bp],al
+
+lea di,r1value
+mov ax,[di]
+lea di,sum
+mov [di],ax
+lea di,effectiver
+mov [di],ax
+jmp multiplication
+
+
+tenfold_r:
+mov al,[di]
+mov [bp],al
+lea di,r1value
+mov ax,[di]
+mul ten
+lea di,r2value
+mov bx,[di]
+add ax,bx
+lea di,sum
+mov [di],ax
+add ax,bx
+lea di,effectiver
+mov [di],ax
+jmp multiplication
+
+
+equal_magnitude:
+mov al,[si]
+mov [bp],al
+lea di,r1value
+lea si,r2value
+mov ax,[di]
+mov bx,[si]
+add ax,bx
+lea di,sum
+mov [di],ax
+add ax,bx
+lea di,effectiver
+mov [di],ax
+jmp multiplication
+
+
+
+multiplication:               ;in this part (R1+2R2)xC calculation occurs
+
+mov bp,offset cvalue
+mov ax,[di]
+mov bx,[bp]
+mul bx
+lea bp,divider
+mov [bp],ax
+
+
+lea si,magnitudec
+mov cl,[si]
+lea si,magnituder
+sub cl,[si]
+sub cl,2
+js negative_magnitude
+
+lea bp,calculation_base       ;this part is mandatory as the registers are only 16 bits and 1.44 cannot be represented as it should be
+mov ax,[bp]
+mov bx,10
+cmp cl,6
+ja bigger_than_mega
+je completed
+cmp cl,3
+ja bigger_than_kilo
+je completed
+
+base_loop:
+cmp cl,0
+je completed
+mul bx
+dec cl
+jmp base_loop
+
+bigger_than_mega:
+cmp cl,6
+je completed
+mul bx
+dec cl
+jmp bigger_than_mega
+
+
+bigger_than_kilo:
+cmp cl,3
+je completed
+mul bx
+dec cl
+jmp bigger_than_kilo
+
+negative_magnitude:
+lea bp,divider
+mov ax,[bp]
+mov bx,10
+cmp cl,-3
+jb smaller_than_mili
+je completed
+
+base_loop_reverse:
+cmp cl,0
+je completed
+mul bx
+inc cl
+jmp base_loop_reverse
+
+smaller_than_mili:
+cmp cl,-3
+je completed
+mul bx
+inc cl
+jmp smaller_than_mili
+
+
+
+completed:
+lea si,magnitude
+mov [si],cl
+mov [bp],ax
+
+
+
+
+mov     ax, calculation_base  ;divident is in ax
+
+xor     dx, dx
+
+
+
+
+
+mov     bx, divider   ; divider is in bx.
+
+
+div    bx      ; ax = dx:ax / bx       (dx - remainder).
+
+
+pop     di
+pop     cx
+
+    
+
+
+
+ret
+endp
+
+
+duty_cycle_calculator proc     ;in this process duty cycle values are prepared to be calculated
+    
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,lengthduty - offset messagedutycycle ;calculating the size of our string 
+mov dl,0        ;this line affects row
+mov dh,6
+mov bp,offset messagedutycycle  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthduty
+messagedutycycle db "Duty Cycle of the circuit is:"
+lengthduty:
+
+
+
+
+
+
+mov     ax, sum
+
+mul ten
+mul ten
+
+xor     dx, dx
+
+
+
+
+
+mov     bx,effectiver   ; divider is in bx.
+
+
+div    bx      ; ax = dx:ax / bx       (dx - remainder).
+
+    
+    
+ret
+endp
+
+
+
+duty_cycle_unit proc        ;this process just puts a % sign
+    
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,1 ;calculating the size of our string 
+mov dl,36        ;this line affects row
+mov dh,6
+mov bp,offset messagedutycycle_2  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp lengthduty_2
+messagedutycycle_2 db "%"
+lengthduty_2:
+
+
+
+    
+ret
+endp
+
+
+convertfvalue proc     ;This process converts frequency string entered by user to a usable number
+
+push    ax
+push    cx
+push    di
+push    dx
+
+
+lea di,bufferf
+mov dx,0
+mov cx,0
+
+
+string_format_f:         ;Program checks for a dot or a letter to know when to terminate the process
+cmp [di],46
+jz dotfound_f
+cmp [di],59
+ja Valuefound_f
+inc di
+jmp string_format_f
+
+
+dotfound_f:             ;When a number is entered with a dot program rounds the number up or down depending on the number
+mov dx,1
+mov si,di
+cmp [di+1],52
+ja aproxup_f
+jmp aproxdown_f
+
+aproxup_f:
+mov al,[di-1]
+add al,1
+mov [di-1],al
+inc di
+jmp string_format_f
+
+aproxdown_f:
+mov al,[di-1]
+cmp al,30h
+jz valueiszero
+sub al,1
+valueiszero:
+mov [di-1],al
+inc di
+jmp string_format_f
+
+
+
+
+
+valuefound_f:            ;when a letter is found magnitude is set accordingly
+cmp [di],72
+jz baseval_f
+cmp [di],104
+jz baseval_f
+cmp [di],75
+jz kiloval_f
+cmp [di],107
+jz kiloval_f
+jmp megaval_f
+
+baseval_f:
+cmp dx,1
+jz setbase_f
+lea si,magnitudef
+mov [si],0
+jmp conversion_f
+
+setbase_f:
+mov di,si
+lea si,magnitudef
+mov [si],0
+jmp conversion_f
+
+
+
+kiloval_f:
+cmp dx,1
+jz setkilo_f
+lea si,magnitudef
+mov [si],3
+jmp conversion_f
+
+setkilo_f:
+mov di,si
+lea si,magnitudef
+mov [si],3
+jmp conversion_f
+
+megaval_f:
+cmp dx,1
+jz setmega_f
+lea si,magnitudef
+mov [si],6
+jmp conversion_f
+
+setmega_f:
+mov di,si
+lea si,magnitudef
+mov [si],6
+jmp conversion_f
+
+
+
+
+
+
+
+conversion_f:                  ;in this section values are converted to usable values
+lea si,multiplication_values
+loopconversion_f:
+cmp [di-1],36
+jz done_f
+mov ah,0
+mov al,[di-1]
+sub al,48
+mov bx,[si]
+mul bx
+add cx,ax
+add si,2
+dec di
+jmp loopconversion_f
+
+
+done_f:
+lea si,frequency
+mov [si],cx
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+
+ret
+endp    
+
+
+approximater proc           ;in this process approximate frequency is calculated with a set of results calculated prior and closest value is selected
+push    ax
+push    cx
+push    di
+push    dx 
+
+lea si,frequency
+mov cx,[si]
+lea bp,magnitudef
+
+
+cmp cx,750
+ja approx800
+cmp cx,650
+ja approx700
+cmp cx,550
+ja approx600
+cmp cx,450
+ja approx500
+cmp cx,350
+ja approx400
+cmp cx,250
+ja approx300
+cmp cx,150
+ja approx200
+cmp cx,50
+ja approx100
+cmp cx,40
+ja approx48
+cmp cx,27
+ja approx34
+cmp cx,19
+ja approx22
+cmp cx,13
+ja approx16
+cmp cx,6
+ja approx8
+cmp cx,3
+ja approx4
+cmp cx,1
+ja approx2
+je approx1
+jmp approx0
+
+approx800:                 ;selected value is converted into a string usable by other processes
+lea di,bufferr
+mov [di],31h
+mov [di+1],30h
+mov [di+2],82
+lea di,bufferr2
+mov [di],32h
+mov [di+1],32h
+mov [di+2],82
+lea di,bufferc
+mov [di],32h
+mov [di+1],32h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude
+cmp [si],6
+je add_magnitude2
+mov [di+2],85
+jmp approx_end
+
+add_magnitude:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude2:
+mov [di+2],80
+jmp approx_end
+
+approx700:
+lea di,bufferr
+mov [di],32h
+mov [di+1],32h
+mov [di+2],82
+lea di,bufferr2
+mov [di],31h
+mov [di+1],30h
+mov [di+2],82
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude3
+cmp [si],6
+je add_magnitude4
+mov [di+2],85
+jmp approx_end
+
+add_magnitude3:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude4:
+mov [di+2],80
+jmp approx_end
+
+
+approx600:
+lea di,bufferr
+mov [di],31h
+mov [di+1],30h
+mov [di+2],82
+lea di,bufferr2
+mov [di],32h
+mov [di+1],32h
+mov [di+2],82
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp si,3
+je add_magnitude5
+cmp si,6
+je add_magnitude6
+mov [di+2],85
+jmp approx_end
+
+add_magnitude5:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude6:
+mov [di+2],80
+jmp approx_end
+
+
+approx500:
+lea di,bufferr
+mov [di],32h
+mov [di+1],32h
+mov [di+2],82
+lea di,bufferr2
+mov [di],32h
+mov [di+1],32h
+mov [di+2],82
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude7
+cmp [si],6
+je add_magnitude8
+mov [di+2],85
+jmp approx_end
+
+add_magnitude7:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude8:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx400:
+lea di,bufferr
+mov [di],31h
+mov [di+1],30h
+mov [di+2],82
+lea di,bufferr2
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferc
+mov [di],33h
+mov [di+1],33h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude9
+cmp [si],6
+je add_magnitude10
+mov [di+2],85
+jmp approx_end
+
+add_magnitude9:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude10:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx300:
+lea di,bufferr
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferr2
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferc
+mov [di],33h
+mov [di+1],33h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude11
+cmp [si],6
+je add_magnitude12
+mov [di+2],85
+jmp approx_end
+
+add_magnitude11:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude12:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx200:
+lea di,bufferr
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferr2
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude13
+cmp [si],6
+je add_magnitude14
+mov [di+2],85
+jmp approx_end
+
+add_magnitude13:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude14:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx100:
+lea di,bufferr
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferr2
+mov [di],34h
+mov [di+1],37h
+mov [di+2],82
+lea di,bufferc
+mov [di],31h
+mov [di+1],30h
+mov [di+2],30h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude15
+cmp [si],6
+je add_magnitude16
+mov [di+3],85
+jmp approx_end
+
+add_magnitude15:
+mov [di+3],78
+jmp approx_end
+
+add_magnitude16:
+mov [di+3],80
+jmp approx_end
+
+
+
+approx48:
+lea di,bufferr
+mov [di],31h
+mov [di+1],75
+lea di,bufferr2
+mov [di],31h
+mov [di+1],75
+lea di,bufferc
+mov [di],31h
+mov [di+1],30h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude17
+cmp [si],6
+je add_magnitude18
+mov [di+2],85
+jmp approx_end
+
+add_magnitude17:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude18:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx34:
+lea di,bufferr
+mov [di],32h
+mov [di+1],75
+lea di,bufferr2
+mov [di],31h
+mov [di+1],75
+lea di,bufferc
+mov [di],31h
+mov [di+1],30h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude19
+cmp [si],6
+je add_magnitude20
+mov [di+2],85
+jmp approx_end
+
+add_magnitude19:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude20:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx22:
+lea di,bufferr
+mov [di],32h
+mov [di+1],75
+lea di,bufferr2
+mov [di],32h
+mov [di+1],75
+lea di,bufferc
+mov [di],31h
+mov [di+1],30h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude21
+cmp [si],6
+je add_magnitude22
+mov [di+2],85
+jmp approx_end
+
+add_magnitude21:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude22:
+mov [di+2],80
+jmp approx_end
+
+
+
+approx16:
+lea di,bufferr
+mov [di],34h
+mov [di+1],46
+mov [di+2],37h
+mov [di+3],75
+lea di,bufferr2
+mov [di],31h
+mov [di+1],30h
+mov [di+2],75
+lea di,bufferc
+mov [di],32h
+mov [di+1],32h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude23
+cmp [si],6
+je add_magnitude24
+mov [di+2],85
+jmp approx_end
+
+add_magnitude23:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude24:
+mov [di+2],80
+jmp approx_end
+
+
+
+
+approx8:
+lea di,bufferr
+mov [di],31h
+mov [di+1],75
+lea di,bufferr2
+mov [di],32h
+mov [di+1],75
+lea di,bufferc
+mov [di],33h
+mov [di+1],33h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude25
+cmp [si],6
+je add_magnitude26
+mov [di+2],85
+jmp approx_end
+
+add_magnitude25:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude26:
+mov [di+2],80
+jmp approx_end
+
+
+
+
+approx4:
+lea di,bufferr
+mov [di],31h
+mov [di+1],75
+lea di,bufferr2
+mov [di],35h
+mov [di+1],
+lea di,bufferc
+mov [di],32h
+mov [di+1],32h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude27
+cmp [si],6
+je add_magnitude28
+mov [di+2],85
+jmp approx_end
+
+add_magnitude27:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude28:
+mov [di+2],80
+jmp approx_end
+
+
+approx2:
+lea di,bufferr
+mov [di],35h
+mov [di+1],75
+lea di,bufferr2
+mov [di],35h
+mov [di+1],75
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude29
+cmp [si],6
+je add_magnitude30
+mov [di+2],85
+jmp approx_end
+
+add_magnitude29:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude30:
+mov [di+2],80
+jmp approx_end
+
+
+
+
+approx1:
+lea di,bufferr
+mov [di],34h
+mov [di+1],37h
+mov [di+2],75
+lea di,bufferr2
+mov [di],31h
+mov [di+1],30h
+mov [di+2],75
+lea di,bufferc
+mov [di],32h
+mov [di+1],32h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude31
+cmp [si],6
+je add_magnitude32
+mov [di+2],85
+jmp approx_end
+
+add_magnitude31:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude32:
+mov [di+2],80
+jmp approx_end
+
+
+
+
+approx0:
+lea di,bufferr
+mov [di],32h
+mov [di+1],32h
+mov [di+2],75
+lea di,bufferr2
+mov [di],32h
+mov [di+1],32h
+mov [di+2],75
+lea di,bufferc
+mov [di],34h
+mov [di+1],37h
+lea si,magnitudef
+cmp [si],3
+je add_magnitude33
+cmp [si],6
+je add_magnitude34
+mov [di+2],85
+jmp approx_end
+
+add_magnitude33:
+mov [di+2],78
+jmp approx_end
+
+add_magnitude34:
+mov [di+2],80
+jmp approx_end
+
+
+
+
+
+
+
+approx_end:
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+ret
+endp    
+
+
+convertronevalue proc     ;in this part r1 value is converted to a usable value
+    
+push    ax
+push    cx
+push    di
+push    dx
+
+
+lea di,bufferr
+mov dx,0
+mov cx,0
+
+
+string_format:
+cmp [di],46
+jz dotfound
+cmp [di],59
+ja Valuefound
+inc di
+jmp string_format
+
+
+dotfound:
+mov dx,1
+mov si,di
+cmp [di+1],52
+ja aproxup
+jmp aproxdown
+
+aproxup:
+mov al,[di-1]
+add al,1
+mov [di-1],al
+inc di
+jmp string_format
+
+aproxdown:
+mov al,[di-1]
+sub al,1
+mov [di-1],al
+inc di
+jmp string_format
+
+
+
+
+valuefound:
+cmp [di],82
+jz baseval
+cmp [di],114
+jz baseval
+cmp [di],75
+jz kiloval
+cmp [di],107
+jz kiloval
+jmp megaval
+
+baseval:
+cmp dx,1
+jz setbase
+lea si,magnituder1
+mov [si],0
+jmp conversion
+
+setbase:
+mov di,si
+lea si,magnituder1
+mov [si],0
+jmp conversion
+
+
+
+kiloval:
+cmp dx,1
+jz setkilo
+lea si,magnituder1
+mov [si],3
+jmp conversion
+
+setkilo:
+mov di,si
+lea si,magnituder1
+mov [si],3
+jmp conversion
+
+megaval:
+cmp dx,1
+jz setmega
+lea si,magnituder1
+mov [si],6
+jmp conversion
+
+setmega:
+mov di,si
+lea si,magnituder1
+mov [si],6
+jmp conversion
+
+
+
+
+
+
+
+conversion:
+lea si,multiplication_values
+loopconversion:
+cmp [di-1],36
+jz done
+mov ah,0
+mov al,[di-1]
+sub al,48
+cmp al,0
+jz zerofound
+mov bx,[si]
+mul bx
+add cx,ax
+add si,2
+dec di
+jmp loopconversion
+
+zerofound:
+push si
+lea si,magnituder1
+mov al,[si]
+inc al
+mov [si],al
+pop si
+dec di
+jmp loopconversion
+
+done:
+lea si,r1value
+mov [si],cx
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+
+ret
+endp
+
+convertrtwovalue proc     ;in this part r2 is converted to a usable value
+    
+push    ax
+push    cx
+push    di
+push    dx
+
+
+lea di,bufferr2
+mov dx,0
+mov cx,0
+
+
+string_format_2:
+cmp [di],46
+jz dotfound_2
+cmp [di],59
+ja Valuefound_2
+inc di
+jmp string_format_2
+
+
+dotfound_2:
+mov dx,1
+mov si,di
+cmp [di+1],52
+ja aproxup_2
+jmp aproxdown_2
+
+aproxup_2:
+mov al,[di-1]
+add al,1
+mov [di-1],al
+inc di
+jmp string_format_2
+
+aproxdown_2:
+mov al,[di-1]
+sub al,1
+mov [di-1],al
+inc di
+jmp string_format_2
+
+
+
+
+valuefound_2:
+cmp [di],82
+jz baseval_2
+cmp [di],114
+jz baseval_2
+cmp [di],75
+jz kiloval_2
+cmp [di],107
+jz kiloval_2
+jmp megaval_2
+
+baseval_2:
+cmp dx,1
+jz setbase_2
+lea si,magnituder2
+mov [si],0
+jmp conversion_2
+
+setbase_2:
+mov di,si
+lea si,magnituder2
+mov [si],0
+jmp conversion_2
+
+
+
+kiloval_2:
+cmp dx,1
+jz setkilo_2
+lea si,magnituder2
+mov [si],3
+jmp conversion_2
+
+setkilo_2:
+mov di,si
+lea si,magnituder2
+mov [si],3
+jmp conversion_2
+
+megaval_2:
+cmp dx,1
+jz setmega
+lea si,magnituder2
+mov [si],6
+jmp conversion_2
+
+setmega_2:
+mov di,si
+lea si,magnituder2
+mov [si],6
+jmp conversion_2
+
+
+
+
+
+
+
+conversion_2:
+lea si,multiplication_values
+loopconversion_2:
+cmp [di-1],36
+jz done_2
+mov ah,0
+mov al,[di-1]
+sub al,48
+cmp al,0
+jz zerofound_2
+mov bx,[si]
+mul bx
+add cx,ax
+add si,2
+dec di
+jmp loopconversion_2
+
+zerofound_2:
+push si
+lea si,magnituder2
+mov al,[si]
+inc al
+mov [si],al
+pop si
+dec di
+jmp loopconversion_2
+
+done_2:
+lea si,r2value
+mov [si],cx
+
+
+pop     dx
+pop     di
+pop     cx
+pop     ax
+
+ret
+endp
+
+
+convertcvalue proc        ;in this process c is converted to a usable value
+
+lea di,bufferc
+mov dx,0
+mov cx,0
+
+
+string_format_c:
+cmp [di],46
+jz dotfound_c
+cmp [di],59
+ja Valuefound_c
+inc di
+jmp string_format_c
+
+
+dotfound_c:
+mov dx,1
+mov si,di
+cmp [di+1],52
+ja aproxup_c
+jmp aproxdown_c
+
+aproxup_c:
+mov al,[di-1]
+add al,1
+mov [di-1],al
+inc di
+jmp string_format_c
+
+aproxdown_c:
+mov al,[di-1]
+sub al,1
+mov [di-1],al
+inc di
+jmp string_format_c
+
+
+
+
+valuefound_c:
+cmp [di],80
+jz picoval
+cmp [di],112
+jz picoval
+cmp [di],78
+jz nanoval
+cmp [di],110
+jz nanoval
+jmp microval
+
+picoval:
+cmp dx,1
+jz setpico
+lea si,magnitudec
+mov [si],12
+jmp conversion_c
+
+setpico:
+mov di,si
+lea si,magnitudec
+mov [si],12
+jmp conversion_c
+
+
+
+nanoval:
+cmp dx,1
+jz setnano
+lea si,magnitudec
+mov [si],9
+jmp conversion_c
+
+setnano:
+mov di,si
+lea si,magnitudec
+mov [si],9
+jmp conversion_c
+
+microval:
+cmp dx,1
+jz setmicro
+lea si,magnitudec
+mov [si],6
+jmp conversion_c
+
+setmicro:
+mov di,si
+lea si,magnitudec
+mov [si],6
+jmp conversion_c
+
+
+
+
+
+
+
+conversion_c:
+lea si,multiplication_values
+loopconversion_c:
+cmp [di-1],36
+jz done_c
+mov ah,0
+mov al,[di-1]
+sub al,48
+cmp al,0
+jz zerofound_c
+mov bx,[si]
+mul bx
+add cx,ax
+add si,2
+dec di
+jmp loopconversion_c
+
+zerofound_c:
+push si
+lea si,magnitudec
+mov al,[si]
+dec al
+mov [si],al
+pop si
+dec di
+jmp loopconversion_c
+
+done_c:
+lea si,cvalue
+mov [si],cx    
+    
+ret
+endp
+
+drawcircuit proc                     ;This process draws the circuit
+    
+
+
+    mov cx,230
+    mov dx,139
+    mov al,15
+
+n1: mov ah, 0ch    ; put pixel
+    int 10h
+    
+    inc cx
+    cmp cx,380
+    jbe n1
+
+    
+n2: int 10h
+    inc dx
+    cmp dx,339
+    jbe n2
+       
+n3: int 10h
+    dec cx
+    cmp cx,230
+    jae n3
+    
+n4: int 10h
+    dec dx
+    cmp dx,139
+    jae n4
+
+    mov cx,318
+    mov dx,64    
+w1: int 10h
+    inc cx
+    cmp cx,342
+    jbe w1
+    
+    mov cx,330
+w2: int 10h
+    inc dx
+    cmp dx,139
+    jbe w2
+    
+    sub dx,50
+w3: int 10h
+    dec cx
+    cmp cx,280
+    jae w3
+                         
+w4: int 10h
+    inc dx
+    cmp dx,139
+    jbe w4
+    
+    sub dx,50
+w5: int 10h
+    dec cx
+    cmp cx,160
+    jae w5
+    
+w6: int 10h
+    inc dx
+    cmp dx,119
+    jbe w6
+    
+r1: int 10h
+    add cx,2
+    inc dx
+    cmp dx,123
+    jbe r1
+    
+r2: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,131
+    jbe r2
+    
+r3: int 10h
+    add cx,2
+    inc dx
+    cmp dx,139
+    jbe r3
+
+r4: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,147
+    jbe r4
+
+r5: int 10h
+    add cx,2
+    inc dx
+    cmp dx,155
+    jbe r5
+    
+r6: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,163
+    jbe r6
+
+r7: int 10h
+    add cx,2
+    inc dx
+    cmp dx,167
+    jbe r7        
+                
+
+    
+w7: int 10h
+    inc dx
+    cmp dx,249
+    jbe w7
+
+r8: int 10h
+    add cx,2
+    inc dx
+    cmp dx,253
+    jbe r8
+    
+r9: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,261
+    jbe r9
+    
+r10: int 10h
+    add cx,2
+    inc dx
+    cmp dx,269
+    jbe r10
+
+r11: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,277
+    jbe r11
+
+r12: int 10h
+    add cx,2
+    inc dx
+    cmp dx,285
+    jbe r12
+    
+r13: int 10h
+    sub cx,2
+    inc dx
+    cmp dx,293
+    jbe r13
+
+r14: int 10h
+    add cx,2
+    inc dx
+    cmp dx,297
+    jbe r14
+
+        
+w8: int 10h
+    inc dx
+    cmp dx,367
+    jbe w8
+    
+    sub cx,15
+c1: int 10h
+    inc cx
+    cmp cx,175
+    jbe c1
+    
+    add dx,20
+c2: int 10h
+    dec cx
+    cmp cx,145
+    jae c2
+    
+    mov cx,160
+w9: int 10h
+    inc dx
+    cmp dx,412
+    jbe w9
+    
+w10: int 10h
+    inc cx
+    cmp cx,330
+    jbe w10
+    
+w11: int 10h
+    inc dx
+    cmp dx,437
+    jbe w11
+
+    sub cx,20 
+g1: int 10h
+    inc cx
+    cmp cx,350
+    jbe g1
+    
+    add dx,5
+    sub cx,10
+g2: int 10h
+    dec cx
+    cmp cx,320
+    jae g2
+   
+    add dx,5
+    add cx,5
+g3: int 10h
+    inc cx
+    cmp cx,335
+    jbe g3
+    
+    mov cx,330
+    mov dx,412
+w12:int 10h
+    dec dx
+    cmp dx,339
+    jae w12
+    
+    mov dx,412
+w13:int 10h
+    inc cx
+    cmp cx,430
+    jbe w13
+    
+w14:int 10h
+    dec dx
+    cmp dx,375
+    jae w14
+   
+    sub cx,15
+c3: int 10h
+    inc cx
+    cmp cx,445
+    jbe c3
+    
+    sub dx,20
+c4: int 10h
+    dec cx
+    cmp cx,415
+    jae c4
+    
+    add cx,15
+w15:int 10h
+    dec dx
+    cmp dx,279
+    jae w15
+    
+w16:int 10h
+    dec cx
+    cmp cx,381
+    jae w16
+    
+    sub dx,100
+w17:int 10h
+    inc cx
+    cmp cx,480
+    jbe w17
+    
+    mov cx,160
+    mov dx,213
+w18:int 10h
+    inc cx
+    cmp cx,229
+    jbe w18
+    
+    mov cx,160
+    mov dx,315            
+w19:int 10h
+    inc cx
+    cmp cx,229
+    jbe w19                           
+    
+    sub cx,35                                               
+w20:int 10h
+    inc dx
+    cmp dx,365
+    jbe w20
+    
+w21:int 10h
+    inc cx
+    cmp cx,280
+    jbe w21
+    
+w22:int 10h
+    dec dx
+    cmp dx,340
+    jae w22   
+
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,3 ;calculating the size of our string 
+mov dh,7        ;this line affects row
+mov dl,40
+mov bp,offset messagecircuit  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp done_5
+messagecircuit db "VccR1R2C10nFOutput12345678"
+
+
+done_5:
+
+;r1
+mov dh,18
+mov dl,16
+mov cx,2
+add bp,3
+int 10h
+
+;r2
+mov dh,34
+add bp,2
+int 10h
+
+;c
+mov dh,47
+add bp,2
+mov cx,1
+int 10h
+
+;10nf
+mov dh,45
+add bp,1
+mov cx,4
+mov dl,58
+int 10h
+
+;output
+mov dh,22
+mov dl,61
+add bp,4
+mov cx,6
+int 10h
+
+;1
+add bp,6
+mov cx,1
+mov dl,41
+mov dh,41
+int 10h
+
+;2
+inc bp
+mov dl,35
+int 10h
+
+;3
+inc bp
+mov dl,46
+mov dh,22
+int 10h
+
+;4
+inc bp
+mov dh,18
+mov dl,34
+int 10h
+
+;5
+inc bp
+mov dl,46
+mov dh,34
+int 10h
+
+;6
+inc bp
+mov dl,30
+mov dh,39
+int 10h
+
+;7
+
+inc bp
+mov dh,26
+int 10h
+
+;8
+inc bp
+mov dh,18
+mov dl,41
+int 10h
+      
+    
+ret
+endp
+
+printresult proc          ;this process is used to set the template to print the results
+    
+lea di,bufferr
+lea si,bufferc    
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,34 ;calculating the size of our string 
+mov dl,0        ;this line affects row
+inc dh
+mov bp,offset messagep  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+
+inc dh
+mov dl,0
+mov cx,3
+add bp,34
+int 10h
+
+
+add bp,3
+inc dh
+int 10h
+mov cx,2
+add bp,3
+inc dh
+int 10h
+
+mov cx,0
+printloop:
+inc cx
+cmp [di],59
+ja last
+inc di
+jmp printloop
+
+last:
+mov dh,2
+mov dl,4
+mov bp,offset bufferr
+int 10h
+
+
+lea di,bufferr2
+mov cx,0
+printloop3:
+inc cx
+cmp [di],59
+ja last3
+inc di
+jmp printloop3
+
+last3:
+mov dh,3
+mov dl,4
+mov bp,offset bufferr2
+int 10h
+
+
+mov cx,0
+printloop2:
+inc cx
+cmp [si],59
+ja last2
+inc si
+jmp printloop2
+
+last2:
+mov dh,4
+mov dl,4
+mov bp,offset bufferc
+int 10h
+
+
+
+
+
+inc dh
+mov cx,lengthpp - offset partpp
+mov bp,offset partpp
+mov dl,0
+int 10h
+
+jmp lengthpp
+messagep db "Here are the values you entered-->R1=R2=C="
+lengthp:
+partpp db "Output frequency of the circuit is : "
+lengthpp:    
+    
+    
+    
+ret
+endp
+
+
+
+printresult_f proc      ;this process is used to set the template to print the results
+    
+lea di,bufferr
+lea si,bufferc    
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,35 ;calculating the size of our string 
+mov dl,0        ;this line affects row
+inc dh
+mov bp,offset messagepf  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+
+inc dh
+mov dl,0
+mov cx,3
+add bp,35
+int 10h
+
+
+add bp,3
+inc dh
+int 10h
+mov cx,2
+add bp,3
+inc dh
+int 10h
+
+mov cx,0
+printloopf:
+inc cx
+cmp [di],59
+ja lastf
+inc di
+jmp printloopf
+
+lastf:
+mov dh,2
+mov dl,4
+mov bp,offset bufferr
+int 10h
+
+
+lea di,bufferr2
+mov cx,0
+printloop3f:
+inc cx
+cmp [di],59
+ja last3f
+inc di
+jmp printloop3f
+
+last3f:
+mov dh,3
+mov dl,4
+mov bp,offset bufferr2
+int 10h
+
+
+mov cx,0
+printloop2f:
+inc cx
+cmp [si],59
+ja last2f
+inc si
+jmp printloop2f
+
+last2f:
+mov dh,4
+mov dl,4
+mov bp,offset bufferc
+int 10h
+
+
+
+
+
+inc dh
+mov cx,lengthppf - offset partppf
+mov bp,offset partppf
+mov dl,0
+int 10h
+
+jmp lengthpp
+messagepf db "Closest results are as following-->R1=R2=C="
+lengthpf:
+partppf db "Output frequency of the circuit is : "
+lengthppf:    
+    
+    
+    
+ret
+endp
+
+
+
+
+
+
+
+; prints number in ax and it's fraction in dx.
+; used to print remainder of 'div bx'.
+; ax - whole part.
+; dx - remainder.
+; bx - the divider that was used to get the remainder from divident.
+print_float     proc    near
+push    cx
+push    dx
+
+
+div_not_signed:
+
+; print whole part:
+push    dx
+push    ax
+
+cmp     ax, 0
+jnz     not_zero
+
+mov     dl, '0'
+push ax
+mov ah,2
+int 21h
+pop ax
+jmp     printed
+
+not_zero:
+        push    bx
+        push    cx
+        push    dx
+
+        ; flag to prevent printing zeros before number:
+        mov     cx, 1
+
+        mov     bx, 10000       ; 2710h - divider.
+
+        ; check if ax is zero, if zero go to end_show
+        cmp     ax, 0
+        jz      end_show
+        
+
+begin_print:
+
+        ; check divider (if zero go to end_show):
+        cmp     bx,0
+        jz      end_show
+
+        ; avoid printing zeros before number:
+        cmp     cx, 0
+        je      calc
+        ; if ax<bx then result of div will be zero:
+        cmp     ax, bx
+        jb      skip
+calc:
+        xor     cx, cx  ; set flag.
+
+        xor     dx, dx
+        div     bx      ; ax = dx:ax / bx   (dx=remainder).
+
+        ; print last digit
+        ; ah is always zero, so it's ignored
+        push    dx
+        mov     dl, al
+        add     dl, 30h    ; convert to ascii code.
+        push ax
+mov ah,2
+int 21h
+pop ax
+        pop     dx
+
+        mov     ax, dx  ; get remainder from last div.
+
+skip:
+        ; calculate bx=bx/10
+        push    ax
+        xor     dx, dx
+        mov     ax, bx
+        div     ten     ; ax = dx:ax / 10   (dx=remainder).
+        mov     bx, ax
+        pop     ax
+
+        jmp     begin_print
+
+end_show:
+
+        pop     dx
+        pop     cx
+        pop     bx
+printed:
+	pop ax
+	pop dx
+
+
+
+; if remainder=0, then no need to print it:
+cmp     dx, 0
+je      done_3
+
+push    dx
+; print dot after the number:
+mov     dl, '.'
+push ax
+mov ah,2
+int 21h
+pop ax
+pop     dx
+
+; print digits after the dot:
+mov  cx,4
+push ax
+push dx
+
+next_fraction:
+cmp     cx, 0
+        jz      end_rem
+        dec     cx      ; decrease digit counter.
+
+        ; when remainder is '0' no need to continue:
+        cmp     dx, 0
+        je      end_rem
+        mov     ax, dx
+        xor     dx, dx
+        mul    ten             ; dx:ax = ax * 10
+        div    bx              ; ax = dx:ax / bx   (dx - remainder)
+        push    dx              ; store remainder.
+        mov     dx, ax
+        add     dl, 30h         ; convert to ascii code.
+        push ax
+mov ah,2
+int 21h
+pop ax
+        pop     dx
+
+        jmp     next_fraction
+end_rem:
+        pop     dx
+        pop     ax
+done_3:
+
+
+pop     dx
+pop     cx
+ret
+print_float     endp
+
+
+
+print_unit proc
+    
+    push cx
+    push dx
+    
+mov dh,5
+mov dl,45
+lea si,magnitude
+mov cl,[si]
+
+cmp cl,0
+je hertz
+cmp cl,3
+je khertz
+cmp cl,6
+je mhertz
+
+
+hertz:
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,2 ;calculating the size of our string 
+inc dl        ;this line affects row
+mov bp,offset messagehertz  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp done_4
+messagehertz db "Hz"
+
+
+khertz:
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,3 ;calculating the size of our string 
+inc dl        ;this line affects row
+mov bp,offset messagekhertz  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp done_4
+messagekhertz db "KHz"
+
+
+mhertz:
+
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,3 ;calculating the size of our string 
+inc dl        ;this line affects row
+mov bp,offset messagemhertz  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+jmp done_4
+messagemhertz db "MHz"
+
+done_4:    
+    pop cx
+    pop dx
+
+ret
+endp    
+
+
+welcome proc       ;this process displays welcome message
+    
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,length - offset message ;calculating the size of our string 
+mov dl,15        ;this line affects row
+inc dh
+mov bp,offset message  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+inc dh
+mov cx,length2 - offset part2
+mov bp,offset part2
+mov dl,17
+int 10h
+jmp length2
+message db "Welcome to the 555 Timer Astable Circuit Calculator"
+length:
+part2 db "Please select the calculation you want to make"
+length2:    
+
+ 
+ret
+endp
+
+    
+
+
+
+proc selection      ;this process is used for selection menu
+    
+
+
+; draw upper line:
+
+    mov cx, 280  ; column
+    mov dx, 50     ; row
+    mov al, 15     ; white
+s5: mov ah, 0ch    ; put pixel
+    int 10h
+    
+    dec cx
+    cmp cx, 80
+    jae s5
+ 
+; draw bottom line:
+
+    mov cx, 280  
+    mov dx, 90   
+    mov al, 15  
+s6: mov ah, 0ch   
+    int 10h
+    
+    dec cx
+    cmp cx, 80
+    ja s6
+ 
+; draw left line:
+
+    mov cx, 80   
+    mov dx, 90  
+    mov al, 15   
+s7: mov ah, 0ch   
+    int 10h
+    
+    dec dx
+    cmp dx, 50
+    ja s7 
+    
+    
+; draw right line:
+
+    mov cx, 280 
+    mov dx, 90   
+    mov al, 15   
+s8: mov ah, 0ch    
+    int 10h
+    
+    dec dx
+    cmp dx, 50
+    ja s8
+
+    
+
+
+; draw upper line:
+
+    mov cx, 560  
+    mov dx, 50   
+    mov al, 15     
+s1: mov ah, 0ch    
+    int 10h
+    
+    dec cx
+    cmp cx, 360
+    jae s1
+ 
+; draw bottom line:
+
+    mov cx, 560  
+    mov dx, 90  
+    mov al, 15   
+s2: mov ah, 0ch    
+    int 10h
+    
+    dec cx
+    cmp cx, 360
+    ja s2
+ 
+; draw left line:
+
+    mov cx, 360  
+    mov dx, 90  
+    mov al, 15   
+s3: mov ah, 0ch    
+    int 10h
+    
+    dec dx
+    cmp dx, 50
+    ja s3 
+    
+    
+; draw right line:
+
+    mov cx, 560  
+    mov dx, 90   
+    mov al, 15    
+s4: mov ah, 0ch    
+    int 10h
+    
+    dec dx
+    cmp dx, 50
+    ja s4
+    
+mov al,1         ;this line enables write mode
+mov bh,0         ;this line indicates page number
+mov bl,0Fh       ;this line affects the color of our print in this case it is white
+mov cx,length3 - offset message2 ;calculating the size of our string 
+mov dl,15        ;this line affects row
+mov dh,8
+mov bp,offset message2  
+mov ah,13h       ;this interrupt is used to print a string
+int 10h
+mov cx,length4 - offset part3
+mov bp,offset part3
+mov dl,50
+int 10h
+jmp length4
+message2 db "Circuit Analysis"
+length3:
+part3 db "Circuit design"
+length4:    
+    
+
+mov cx,280         ;Setting the boundaries of the boxes
+mov dx,90
+mov [bound],cx
+mov [bound+2],dx
+mov cx,560
+mov [bound+4],cx
+mov di,80
+mov si,50    
+    
+    
+MOV BP, OFFSET coor
+ MOV AX, 01
+ INT 33H
+ 
+ GETXY:        ;When a mouse click is detected it will check if it is within the box first and if it is it will check which box it is in so user cannot click on first box and release on second
+ MOV AX,03
+ INT 33H
+ shr cx,1
+ MOV [BP], CX ; WRITE X COOR. TO MEMORY "X"
+ MOV [BP+2], DX ; WRITE Y COOR. TO MEMORY "Y"
+ cmp bl,1
+ je click
+ jmp getxy
+ 
+ release:        ;Functions for release had to be coded seperately
+ int 33h         ;this function checks if the release is in the first box
+ shr cx,1        ;it will be jumped when a click is done inside the first box
+ MOV [BP], CX
+ MOV [BP+2], DX
+ cmp bl,0
+ je detection
+ jmp release
+ 
+ release2:      ;this function checks if the release is in the second box
+ int 33h        ;only called when click is in second box
+ shr cx,1
+ MOV [BP], CX 
+ MOV [BP+2], DX 
+ cmp bl,0
+ je detection2
+ jmp release2
+ 
+click:            ;checks if the click is in first box
+mov di,80
+mov bx,[bound]
+cmp [bp],di
+jb click2
+cmp [bp],bx
+ja click2
+mov bx,[bound+2]
+cmp [bp+2],si
+jb click2
+cmp [bp+2],bx
+ja click2
+jmp release
+
+click2:          ;checks if the click is in second box
+mov di,360
+mov bx,[bound+4]
+cmp [bp],di
+jb awaitrelease
+cmp [bp],bx
+ja awaitrelease
+mov bx,[bound+2]
+cmp [bp+2],si
+jb awaitrelease
+cmp [bp+2],bx
+ja awaitrelease
+jmp release2
+
+
+
+awaitrelease: ;when clicked outside boxes program awaits release
+MOV AX,03
+INT 33H
+cmp bl,0
+je getxy
+jmp awaitrelease
+
+
+
+detection:            ;checks if the release is done on the first box
+mov di,80            ;only jumped when click is done inside first box
+mov bx,[bound]
+cmp [bp],di
+jb getxy
+cmp [bp],bx
+ja getxy
+mov bx,[bound+2]
+cmp [bp+2],si
+jb getxy
+cmp [bp+2],bx
+ja getxy
+jmp firstboxdetected
+
+detection2:          ;checks if the release is done on the second box
+mov di,360           ;only jumped when click is done inside second box
+mov bx,[bound+4]
+cmp [bp],di
+jb getxy
+cmp [bp],bx
+ja getxy
+mov bx,[bound+2]
+cmp [bp+2],si
+jb getxy
+cmp [bp+2],bx
+ja getxy
+jmp secondboxdetected
+
+firstboxdetected:
+lea si,select
+mov [si],84
+jmp complete
+secondboxdetected:
+lea si,select
+mov [si],83
+
+
+complete:
+
+ret
+endp    
+
+
+
+
+    
+
+
+
+
+select db ?
+coor dw '??','??'
+bound dw '??','??','??'
+placeholder db 36
+bufferr db 15 dup(?)
+placeholder3 db 36
+bufferr2 db 15 dup(?)
+placeholder2 db 36
+bufferc db 15 dup(?)
+placeholder4 db 36
+bufferf db 15 dup(?)
+multiplication_values dw 1,10,100,1000
+magnitude db ?
+magnituder db ?
+magnituder1 db ?
+magnituder2 db ?
+magnitudec db ?
+magnitudef db ?                      
+r1value dw "??"
+r2value dw "??"
+effectiver dw "??"
+sum dw "??"
+cvalue dw "??"
+frequency dw "??"
+frequency_result 15 dup(?)
+calculation_base dw 144
+divider dw "??"
+mega dw 6
+kilo dw 3
+base dw 1
+micro dw -6
+nano dw -9
+pico dw -12
+ten dw 10
